@@ -1,0 +1,32 @@
+{
+  "measured_at_utc": "2026-12-19T02:09:24Z",
+  "runs_per_provider": 5,
+  "providers": [
+    {
+      "id": "oilpriceapi_demo",
+      "name": "OilPriceAPI (keyless demo)",
+      "keyless": true,
+      "runs": 5,
+      "ok": 5,
+      "p50_ms": 477.6,
+      "p95_ms": 811.6,
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "errors": [],
+      "inspection": {
+        "brent_price": 90.6,
+        "wti_price": 81.59,
+        "brent_observed_at": "2026-12-18T22:59:00Z",
+        "wti_observed_at": "2026-12-18T21:41:24Z",
+        "single_call_brent_and_wti": true,
+        "has_explicit_timestamp": true,
+        "series_returned": 20
+      }
+    }
+  ]
+}
