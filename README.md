@@ -42,6 +42,7 @@ for code in ("BRENT_CRUDE_USD", "WTI_USD"):
 
 ### AI Agents / MCP (Claude, Cursor, Windsurf, ChatGPT)
 
+- **MCP Server Guide & Directory:** [https://www.oilpriceapi.com/mcp](https://www.oilpriceapi.com/mcp)
 - **Remote Streamable HTTP MCP:** `https://mcp.oilpriceapi.com/mcp`
 - **Local stdio MCP:** `npx -y oilpriceapi-mcp`
 - **Discovery cards:**
@@ -49,6 +50,61 @@ for code in ("BRENT_CRUDE_USD", "WTI_USD"):
   - `https://www.oilpriceapi.com/.well-known/agent.json`
   - `https://www.oilpriceapi.com/.well-known/mcp.json`
   - `https://api.oilpriceapi.com/.well-known/openapi.json`
+
+## Vertical Workflows: Diesel Fuel Surcharges & Aviation Jet Fuel
+
+### Trucking & TMS Fuel Surcharge (EIA U.S. On-Highway Diesel)
+
+For freight brokers, TMS platforms, and ERP billing pipelines automating weekly DOE/EIA diesel surcharges, OilPriceAPI normalizes U.S. diesel benchmarks (`DIESEL_USD`, `DIESEL_RETAIL_USD`, and state-level `DIESEL_RETAIL_STATE_*` codes such as `DIESEL_RETAIL_STATE_CA` and `DIESEL_RETAIL_STATE_TX`) alongside a schedule calculator endpoint (`/v1/fuel-surcharge/calculate`).
+
+- **Benchmark & comparison guide:** [Fuel Surcharge & U.S. Diesel Price API Benchmark](https://www.oilpriceapi.com/benchmarks/fuel-surcharge-diesel-api)
+- **Endpoint overview:** [Fuel Surcharge API](https://www.oilpriceapi.com/fuel-surcharge-api)
+
+Keyless demo check (`DIESEL_USD` and `DIESEL_RETAIL_USD` in one call):
+
+```bash
+curl -sS "https://api.oilpriceapi.com/v1/demo/prices" | jq '.data.prices[] | select(.code=="DIESEL_USD" or .code=="DIESEL_RETAIL_USD")'
+```
+
+Authenticated state-level diesel & weekly surcharge calculation:
+
+```bash
+# Latest national + state retail on-highway diesel (e.g., California & Texas)
+curl -sS "https://api.oilpriceapi.com/v1/prices/latest?by_code=DIESEL_USD,DIESEL_RETAIL_STATE_CA,DIESEL_RETAIL_STATE_TX&format=array" \
+  -H "Authorization: Token $OILPRICEAPI_KEY"
+
+# Weekly TMS surcharge schedule against EIA DOE retail on-highway diesel
+curl -sS "https://api.oilpriceapi.com/v1/fuel-surcharge/calculate?region=national&base_price=1.25&increment=0.05&percent_per_increment=1&weeks=4" \
+  -H "Authorization: Token $OILPRICEAPI_KEY"
+```
+
+*Honest trade-off:* If you only need raw Monday DOE/EIA national or PADD average series and are comfortable managing EIA v2 facet queries and release retries yourself, the free public U.S. EIA Open Data API is the primary source. If carrier contracts legally specify proprietary terminal wholesale rack assessments, license OPIS or DTN directly.
+
+### Aviation & Charter Jet Fuel (Jet-A1 / U.S. Gulf Coast)
+
+For airline analytics, charter quoting, and air-cargo fuel surcharge workflows, OilPriceAPI exposes U.S. Gulf Coast kerosene-type jet fuel (`JET_FUEL_USD`, USD/gallon) alongside Brent (`BRENT_CRUDE_USD`, USD/barrel) so applications can price charter fuel uplifts and track the jet-fuel-to-Brent crack spread (`JET_FUEL_USD * 42 - BRENT_CRUDE_USD`) in one integration.
+
+- **Benchmark & comparison guide:** [Jet Fuel & Aviation Fuel Price API Benchmark](https://www.oilpriceapi.com/benchmarks/jet-fuel-aviation-api)
+- **Live series reference:** [Live Jet Fuel Price (USGC)](https://www.oilpriceapi.com/live/jet-fuel-price)
+
+```bash
+curl -sS "https://api.oilpriceapi.com/v1/prices/latest?by_code=JET_FUEL_USD,BRENT_CRUDE_USD&format=array" \
+  -H "Authorization: Token $OILPRICEAPI_KEY"
+```
+
+```python
+import os, requests
+
+headers = {"Authorization": f"Token {os.environ['OILPRICEAPI_KEY']}"}
+jet = requests.get("https://api.oilpriceapi.com/v1/prices/latest", headers=headers, params={"by_code": "JET_FUEL_USD"}, timeout=15).json()["data"]
+brent = requests.get("https://api.oilpriceapi.com/v1/prices/latest", headers=headers, params={"by_code": "BRENT_CRUDE_USD"}, timeout=15).json()["data"]
+
+jet_per_bbl = jet["price"] * 42.0  # 42 U.S. gallons per barrel
+crack_usd_bbl = jet_per_bbl - brent["price"]
+print(f"USGC Jet-A1: ${jet['price']:.4f}/gal | Brent: ${brent['price']:.2f}/bbl | Jet crack: ${crack_usd_bbl:+.2f}/bbl")
+```
+
+*Honest trade-off:* Wholesale hub benchmarks like `JET_FUEL_USD` do not include airport-specific FBO into-plane fees or local ramp markups (pair with an FBO directory feed for ICAO retail ramp quotes). Commercial airlines settling physical uplift contracts against named PRA assessments need a direct enterprise license with S&P Global Platts, Argus Media, or OPIS.
 
 ## Run the Benchmark Yourself
 
